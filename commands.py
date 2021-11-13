@@ -1,3 +1,4 @@
+import shutil
 import time
 from datetime import datetime
 import sys
@@ -14,8 +15,9 @@ from discord.ext import commands, tasks
 import kaleido
 from discord_slash import SlashCommand
 from plotly.io import write_image
+import draw_Image
 
-version = "V1.0.5"
+version = "V2.0.0"
 
 bot = commands.Bot(command_prefix='?')
 
@@ -52,8 +54,20 @@ with open("token.txt", "rt") as myfile:
 
 
 def spacex_data():
-    response = requests.get("https://api.spacexdata.com/v5/launches/next")
+
+    response = requests.get('https://api.spacexdata.com/v5/launches/next')
+    d = draw_Image
     if response.json()['upcoming']:
+        if response.json()['links']['patch']['small'] is not None:
+            print("copyimage")
+            img_url = response.json()['links']['patch']['small']
+            # Set decode_content value to True, otherwise the downloaded image file's size will be zero.
+            filename = img_url.split("/")[-1]
+            response.raw.decode_content = True
+            # Open a local file with wb ( write binary ) permission.
+            with open(filename, 'wb') as f:
+                shutil.copyfileobj(response.raw, f)
+        logo = 'logotest.png'
         if response.json()['name'] is not None:
             name = response.json()['name']
 
@@ -72,10 +86,6 @@ def spacex_data():
         if response.json()['links']['patch']['small'] is not None:
             img_url = response.json()['links']['patch']['small']
             embed.set_thumbnail(url=img_url)
-        else:
-            embed.set_thumbnail(
-                url='https://upload.wikimedia.org/wikipedia/commons/thumb'
-                    '/3/36/SpaceX-Logo-Xonly.svg/1280px-SpaceX-Logo-Xonly.svg.png')
 
         # makes date look nicer
         date_utc = str(date_utc)
@@ -103,6 +113,8 @@ def spacex_data():
 
         embed.set_footer(text=version + " - Powered by Space-X API V5 - Report any bugs to Xpira#4322",
                          icon_url="https://github.com/r-spacex/SpaceX-API")
+        days_left = int((date/60/60/24)+.5)
+        d.drawImage1(logo=logo, name=response.json()['name'], time=date_utc, days_left=days_left, flight_num=123, launch_date=123, version=version, details=details)
         return embed
 
 
@@ -122,6 +134,7 @@ async def bl_origin(ctx):
 @commands.cooldown(1, 15, commands.BucketType.user)
 async def spacex(ctx):
     await ctx.channel.send(embed=spacex_data())
+
 
 @slash.slash(description="Gives current International Space Station location")
 @commands.cooldown(1, 30, commands.BucketType.user)
@@ -179,6 +192,7 @@ async def space(ctx):
                    "Longitude: " + response.json()['iss_position']['longitude'], file=picture)
 
     print("Got ISS location")
+
 
 bot.run(TOKEN)
 
