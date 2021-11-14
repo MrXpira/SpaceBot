@@ -86,7 +86,12 @@ def spacex_data():
         if response.json()['links']['patch']['small'] is not None:
             img_url = response.json()['links']['patch']['small']
             embed.set_thumbnail(url=img_url)
-
+        for x in response.json()['cores']:
+            for k, v in x.items():
+                if k == 'flight':
+                    flight = v
+                if k == 'reused':
+                    reused = v
         # makes date look nicer
         date_utc = str(date_utc)
         date_utc = date_utc[:len(date_utc) - 5] + "Z"
@@ -114,7 +119,26 @@ def spacex_data():
         embed.set_footer(text=version + " - Powered by Space-X API V5 - Report any bugs to Xpira#4322",
                          icon_url="https://github.com/r-spacex/SpaceX-API")
         days_left = int((date/60/60/24)+.5)
-        d.drawImage1(logo=logo, name=response.json()['name'], time=date_utc, days_left=days_left, flight_num=123, launch_date=123, version=version, details=details)
+
+        response_launches = requests.get('https://api.spacexdata.com/v4/launchpads')
+        flight_num = response.json()['flight_number']
+        pad_id = response.json()['launchpad']
+        print([pad_id])
+
+        # GETS LAUNCH PAD
+        # https://www.reddit.com/r/learnpython/comments/6mjwor/parse_through_a_list_of_dictionaries_in_python_to
+        for x in response_launches.json():
+            for k, v in x.items():
+                if k == 'name':
+                    name = v
+                if k == 'locality':
+                    area = v
+                if k == 'id':
+                    if pad_id == v:
+                        break
+
+        d.drawImage1(logo=logo, name=response.json()['name'], time_utc=date_utc, days_left=days_left, flight_num=flight_num,
+                     launch_date=123, version=version, details=details, pad=name, area=area, reused=reused, flight=flight)
         return embed
 
 
